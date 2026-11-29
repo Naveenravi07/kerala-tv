@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Television screen -->
+    <path
+        android:fillColor="#FFD54A"
+        android:pathData="M18,38 L90,38 A8,8 0 0 1 98,46 L98,78 A8,8 0 0 1 90,86 L18,86 A8,8 0 0 1 10,78 L10,46 A8,8 0 0 1 18,38 Z" />
+    <path
+        android:fillColor="#0B0F14"
+        android:pathData="M20,48 L88,48 L88,76 L20,76 Z" />
+    <!-- Stand / signal -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M76,18 L82,18 L82,24 L76,24 Z M79,15 L85,15 L85,21 L79,21 Z" />
+</vector>

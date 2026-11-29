@@ -1,0 +1,95 @@
+{
+  "genreOrder": [
+    "News",
+    "Entertainment",
+    "Movies",
+    "Devotional",
+    "Music",
+    "Kids"
+  ],
+  "channels": [
+    {
+      "id": "AsianetNews.in",
+      "genre": "News",
+      "yt": "https://www.youtube.com/channel/UCf8w5m0YsRa8MHQ5bwSGmbw/live"
+    },
+    {
+      "id": "ManoramaNews.in",
+      "genre": "News",
+      "yt": "https://www.youtube.com/manoramanews/live"
+    },
+    {
+      "id": "MathrubhumiNews.in",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@TVMathrubhumi/live"
+    },
+    {
+      "id": "MediaOne.in",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@MediaoneTVLive/live"
+    },
+    {
+      "id": "ReporterTV.in",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@reporterlive/live"
+    },
+    {
+      "id": "KairaliNews.in",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@kairalinews/live"
+    },
+    {
+      "id": "NewsMalayalam24x7.in",
+      "genre": "News",
+      "name": "News Malayalam 24x7",
+      "yt": "https://www.youtube.com/@newsmalayalamtv/live"
+    },
+    {
+      "id": "BigTV24x7.in",
+      "genre": "News",
+      "name": "Big TV 24x7",
+      "yt": "https://www.youtube.com/@bigtv24x7live/live"
+    },
+    {
+      "id": "24News.in",
+      "genre": "News",
+      "name": "24 News",
+      "yt": "https://www.youtube.com/@24OnLive/live"
+    },
+    {
+      "id": "AsianetPlus.in",
+      "genre": "Entertainment",
+      "yt": null
+    },
+    {
+      "id": "MazhavilManorama.in",
+      "genre": "Entertainment",
+      "yt": null
+    },
+    {
+      "id": "SunSurya.in",
+      "genre": "Entertainment",
+      "yt": null
+    },
+    {
+      "id": "KairaliTV.in",
+      "genre": "Entertainment",
+      "yt": null
+    },
+    {
+      "ids": [
+        "FlowersTV.in",
+        "FlowersTVUSA.us"
+      ],
+      "id": "FlowersTV.in",
+      "name": "Flowers TV",
+      "genre": "Entertainment",
+      "yt": null
+    },
+    {
+      "id": "AsianetMovies.in",
+      "genre": "Movies",
+      "yt": null
+    }
+  ]
+}
