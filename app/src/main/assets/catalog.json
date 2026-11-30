@@ -48,6 +48,114 @@
       ]
     },
     {
+      "id": "ReporterTV.in",
+      "name": "Reporter TV",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@reporterlive/live",
+      "logoRes": "logo_4",
+      "streams": [
+        {
+          "url": "https://cdn.pishow.tv/ott/live/1510/master.m3u8",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://mumt07.tangotv.in/zHjX9OFlREPORTERTV/index.m3u8",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://segment.yuppcdn.net/050522/reporter/playlist.m3u8",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://yuppnimresmum.akamaized.net/050522/reporter/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        }
+      ]
+    },
+    {
+      "id": "NewsMalayalam24x7.in",
+      "name": "News Malayalam 24x7",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@newsmalayalamtv/live",
+      "logoRes": "logo_6",
+      "streams": [
+        {
+          "url": "https://vglivessai.akamaized.net/ptnr-lg/title-News_Malayalam_LGIndia/us/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/23b1b63f-0419-4eb7-8816-d502a77d3f50/index.m3u8",
+          "quality": "1080p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://vglivessai.akamaized.net/sg/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/cdb96065-b754-4c59-93c0-fe73f482439e/index.m3u8",
+          "quality": "1080p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://cdn.pishow.tv/ott/live/1629/master.m3u8",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        }
+      ]
+    },
+    {
+      "id": "24News.in",
+      "name": "24 News",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@24OnLive/live",
+      "logoRes": "logo_8",
+      "streams": [
+        {
+          "url": "https://mumt07.tangotv.in/zHjX9OFlTWENTYFOURNEWS/index.m3u8",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://segment.yuppcdn.net/110322/channel24/playlist.m3u8",
+          "quality": "396p",
+          "userAgent": null,
+          "referrer": null
+        }
+      ]
+    },
+    {
+      "id": "MediaOne.in",
+      "name": "Media One",
+      "genre": "News",
+      "yt": "https://www.youtube.com/@MediaoneTVLive/live",
+      "logoRes": "logo_3",
+      "streams": [
+        {
+          "url": "https://cdn.pishow.tv/ott/live/1481/master.m3u8",
+          "quality": "720p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://livegeoroueu.akamaized.net/120723/smil:mediaone3.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        },
+        {
+          "url": "https://streams.tangotv.in/MEDIAONETV/ORIGIN/index.m3u8",
+          "quality": "576p",
+          "userAgent": null,
+          "referrer": null
+        }
+      ]
+    },
+    {
       "id": "ManoramaNews.in",
       "name": "Manorama News",
       "genre": "News",
@@ -120,66 +228,6 @@
       ]
     },
     {
-      "id": "MediaOne.in",
-      "name": "Media One",
-      "genre": "News",
-      "yt": "https://www.youtube.com/@MediaoneTVLive/live",
-      "logoRes": "logo_3",
-      "streams": [
-        {
-          "url": "https://cdn.pishow.tv/ott/live/1481/master.m3u8",
-          "quality": "720p",
-          "userAgent": null,
-          "referrer": null
-        },
-        {
-          "url": "https://livegeoroueu.akamaized.net/120723/smil:mediaone3.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
-          "quality": "576p",
-          "userAgent": null,
-          "referrer": null
-        },
-        {
-          "url": "https://streams.tangotv.in/MEDIAONETV/ORIGIN/index.m3u8",
-          "quality": "576p",
-          "userAgent": null,
-          "referrer": null
-        }
-      ]
-    },
-    {
-      "id": "ReporterTV.in",
-      "name": "Reporter TV",
-      "genre": "News",
-      "yt": "https://www.youtube.com/@reporterlive/live",
-      "logoRes": "logo_4",
-      "streams": [
-        {
-          "url": "https://cdn.pishow.tv/ott/live/1510/master.m3u8",
-          "quality": "576p",
-          "userAgent": null,
-          "referrer": null
-        },
-        {
-          "url": "https://mumt07.tangotv.in/zHjX9OFlREPORTERTV/index.m3u8",
-          "quality": "576p",
-          "userAgent": null,
-          "referrer": null
-        },
-        {
-          "url": "https://segment.yuppcdn.net/050522/reporter/playlist.m3u8",
-          "quality": "576p",
-          "userAgent": null,
-          "referrer": null
-        },
-        {
-          "url": "https://yuppnimresmum.akamaized.net/050522/reporter/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b",
-          "quality": "576p",
-          "userAgent": null,
-          "referrer": null
-        }
-      ]
-    },
-    {
       "id": "KairaliNews.in",
       "name": "Kairali News",
       "genre": "News",
@@ -194,33 +242,6 @@
         },
         {
           "url": "https://mumt01.tangotv.in/O5aw8Zn3KAIRALINEWS/index.m3u8",
-          "quality": "576p",
-          "userAgent": null,
-          "referrer": null
-        }
-      ]
-    },
-    {
-      "id": "NewsMalayalam24x7.in",
-      "name": "News Malayalam 24x7",
-      "genre": "News",
-      "yt": "https://www.youtube.com/@newsmalayalamtv/live",
-      "logoRes": "logo_6",
-      "streams": [
-        {
-          "url": "https://vglivessai.akamaized.net/ptnr-lg/title-News_Malayalam_LGIndia/us/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/23b1b63f-0419-4eb7-8816-d502a77d3f50/index.m3u8",
-          "quality": "1080p",
-          "userAgent": null,
-          "referrer": null
-        },
-        {
-          "url": "https://vglivessai.akamaized.net/sg/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/cdb96065-b754-4c59-93c0-fe73f482439e/index.m3u8",
-          "quality": "1080p",
-          "userAgent": null,
-          "referrer": null
-        },
-        {
-          "url": "https://cdn.pishow.tv/ott/live/1629/master.m3u8",
           "quality": "576p",
           "userAgent": null,
           "referrer": null
@@ -261,33 +282,40 @@
       ]
     },
     {
-      "id": "24News.in",
-      "name": "24 News",
-      "genre": "News",
-      "yt": "https://www.youtube.com/@24OnLive/live",
-      "logoRes": "logo_8",
+      "id": "Asianet.in",
+      "name": "Asianet",
+      "genre": "Entertainment",
+      "yt": null,
+      "logoRes": null,
       "streams": [
         {
-          "url": "https://mumt07.tangotv.in/zHjX9OFlTWENTYFOURNEWS/index.m3u8",
-          "quality": "576p",
+          "url": "https://da86m1sqpm3o0.cloudfront.net/28072023/smil:starasianet.smil/chunklist_b1928000.m3u8",
+          "quality": "1080p",
           "userAgent": null,
           "referrer": null
         },
         {
-          "url": "https://segment.yuppcdn.net/110322/channel24/playlist.m3u8",
-          "quality": "396p",
+          "url": "https://listas-m3u8.github.io/iptv/128.19.173.10:8888/ASIANETHD.m3u8",
+          "quality": "720p",
           "userAgent": null,
           "referrer": null
         }
       ]
     },
     {
-      "id": "AsianetPlus.in",
-      "name": "Asianet Plus",
+      "id": "SunSurya.in",
+      "name": "Sun Surya",
       "genre": "Entertainment",
       "yt": null,
-      "logoRes": "logo_9",
-      "streams": []
+      "logoRes": "logo_11",
+      "streams": [
+        {
+          "url": "https://d3dt6rg724ecr3.cloudfront.net/SuryaTv/SuryaTV-HDR10-IN-index.m3u8",
+          "quality": "1080p",
+          "userAgent": null,
+          "referrer": null
+        }
+      ]
     },
     {
       "id": "MazhavilManorama.in",
@@ -329,19 +357,12 @@
       ]
     },
     {
-      "id": "SunSurya.in",
-      "name": "Sun Surya",
+      "id": "AsianetPlus.in",
+      "name": "Asianet Plus",
       "genre": "Entertainment",
       "yt": null,
-      "logoRes": "logo_11",
-      "streams": [
-        {
-          "url": "https://d3dt6rg724ecr3.cloudfront.net/SuryaTv/SuryaTV-HDR10-IN-index.m3u8",
-          "quality": "1080p",
-          "userAgent": null,
-          "referrer": null
-        }
-      ]
+      "logoRes": "logo_9",
+      "streams": []
     },
     {
       "id": "KairaliTV.in",

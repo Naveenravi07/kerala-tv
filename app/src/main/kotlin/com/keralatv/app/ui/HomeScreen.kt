@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,18 +45,29 @@ import androidx.compose.ui.unit.sp
 import com.keralatv.app.data.Channel
 import com.keralatv.app.data.ChannelGroup
 import com.keralatv.app.data.Grouping
+import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
     grouping: Grouping,
     groups: List<ChannelGroup>,
+    focusedChannelId: String?,
+    onFocusedChannelChange: (String) -> Unit,
     onGroupingChange: (Grouping) -> Unit,
     onOpenChannel: (Channel) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    // Focus the first channel so a remote press does something immediately on launch.
-    val firstCardFocus = remember { FocusRequester() }
-    LaunchedEffect(groups) { firstCardFocus.requestFocus() }
+    val restoreId = remember(groups, focusedChannelId) {
+        val known = groups.any { group -> group.channels.any { it.id == focusedChannelId } }
+        if (known) focusedChannelId else groups.firstOrNull()?.channels?.firstOrNull()?.id
+    }
+    val listState = rememberLazyListState()
+    LaunchedEffect(restoreId, groups) {
+        val groupIndex = groups.indexOfFirst { group ->
+            group.channels.any { it.id == restoreId }
+        }
+        if (groupIndex >= 0) listState.scrollToItem(groupIndex)
+    }
 
     Column(
         modifier = Modifier
@@ -91,6 +103,7 @@ fun HomeScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 4.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -98,8 +111,8 @@ fun HomeScreen(
             items(groups, key = { it.title }) { group ->
                 ChannelRow(
                     group = group,
-                    focusFirstCard = group == groups.firstOrNull(),
-                    firstCardFocus = firstCardFocus,
+                    restoreId = restoreId,
+                    onFocusedChannelChange = onFocusedChannelChange,
                     onOpenChannel = onOpenChannel,
                 )
             }
@@ -110,10 +123,16 @@ fun HomeScreen(
 @Composable
 private fun ChannelRow(
     group: ChannelGroup,
-    focusFirstCard: Boolean,
-    firstCardFocus: FocusRequester,
+    restoreId: String?,
+    onFocusedChannelChange: (String) -> Unit,
     onOpenChannel: (Channel) -> Unit,
 ) {
+    val rowState = rememberLazyListState()
+    val targetIndex = group.channels.indexOfFirst { it.id == restoreId }
+    LaunchedEffect(restoreId, targetIndex) {
+        if (targetIndex >= 0) rowState.scrollToItem(targetIndex)
+    }
+
     Column {
         Text(
             text = group.title,
@@ -123,6 +142,7 @@ private fun ChannelRow(
         )
         Spacer(Modifier.height(10.dp))
         LazyRow(
+            state = rowState,
             modifier = Modifier.height(190.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(end = 28.dp),
@@ -130,11 +150,8 @@ private fun ChannelRow(
             items(group.channels, key = { it.id }) { channel ->
                 ChannelCard(
                     channel = channel,
-                    modifier = if (focusFirstCard && channel == group.channels.firstOrNull()) {
-                        Modifier.focusRequester(firstCardFocus)
-                    } else {
-                        Modifier
-                    },
+                    restoreFocus = channel.id == restoreId,
+                    onFocused = { onFocusedChannelChange(channel.id) },
                     onClick = { onOpenChannel(channel) },
                 )
             }
@@ -143,18 +160,36 @@ private fun ChannelRow(
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ChannelCard(
+    channel: Channel,
+    restoreFocus: Boolean,
+    onFocused: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var focused by remember { mutableStateOf(false) }
+    val cardFocus = remember { FocusRequester() }
     val shape = RoundedCornerShape(16.dp)
+
+    LaunchedEffect(restoreFocus) {
+        if (restoreFocus) {
+            delay(150)
+            cardFocus.requestFocus()
+        }
+    }
 
     Column(
         modifier = modifier
+            .focusRequester(cardFocus)
             .width(224.dp)
             .height(180.dp)
             .clip(shape)
             .background(if (focused) AppColors.SurfaceFocused else AppColors.Surface)
-            .border(if (focused) 8.dp else 2.dp, if (focused) AppColors.Accent else AppColors.Outline, shape)
-            .onFocusChanged { focused = it.isFocused }
+            .border(if (focused) 4.dp else 2.dp, if (focused) AppColors.Accent else AppColors.Outline, shape)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .padding(10.dp),
     ) {

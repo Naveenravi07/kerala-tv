@@ -45,12 +45,11 @@ object CatalogLoader {
 
 /** Groups used by the home screen. Both modes are deliberately simple and predictable. */
 fun groupChannels(catalog: Catalog, grouping: Grouping): List<ChannelGroup> {
-    val sorted = catalog.channels.sortedBy { it.name.trim().lowercase() }
     return when (grouping) {
         Grouping.GENRE -> {
             val genres = LinkedHashMap<String, MutableList<Channel>>()
             catalog.genreOrder.forEach { genres[it] = mutableListOf() }
-            sorted.forEach { channel ->
+            catalog.channels.forEach { channel ->
                 genres.getOrPut(channel.genre) { mutableListOf() }.add(channel)
             }
             genres.filterValues { it.isNotEmpty() }.map { (title, channels) ->
@@ -62,7 +61,7 @@ fun groupChannels(catalog: Catalog, grouping: Grouping): List<ChannelGroup> {
             val buckets = listOf("A–E", "F–J", "K–O", "P–T", "U–Z", "0–9 & others")
             val grouped = LinkedHashMap<String, MutableList<Channel>>()
             buckets.forEach { grouped[it] = mutableListOf() }
-            sorted.forEach { channel ->
+            catalog.channels.forEach { channel ->
                 grouped.getOrPut(bucketOf(channel.name)) { mutableListOf() }.add(channel)
             }
             grouped.filterValues { it.isNotEmpty() }.map { (title, channels) ->

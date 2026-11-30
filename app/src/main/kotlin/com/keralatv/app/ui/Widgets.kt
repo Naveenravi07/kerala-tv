@@ -41,7 +41,7 @@ fun TvButton(
     compact: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     val background = when {
         focused -> AppColors.Text
         selected -> AppColors.Accent
@@ -53,12 +53,12 @@ fun TvButton(
     Box(
         modifier = modifier
             .defaultMinSize(
-                minWidth = if (compact) 112.dp else 148.dp,
-                minHeight = if (compact) 60.dp else 64.dp,
+                minWidth = if (compact) 96.dp else 148.dp,
+                minHeight = if (compact) 48.dp else 64.dp,
             )
             .clip(shape)
             .background(background)
-            .border(if (focused) 8.dp else 2.dp, borderColor, shape)
+            .border(if (focused) 4.dp else 2.dp, borderColor, shape)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -69,7 +69,7 @@ fun TvButton(
         ) {
             Text(
                 text = text,
-                fontSize = if (compact) 18.sp else 20.sp,
+                fontSize = if (compact) 16.sp else 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = contentColor,
                 textAlign = TextAlign.Center,
@@ -95,15 +95,15 @@ fun PlayerControlButton(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 104.dp, minHeight = 68.dp)
+            .defaultMinSize(minWidth = 72.dp, minHeight = 52.dp)
             .clip(shape)
             .background(if (focused) AppColors.Text else Color.Transparent)
             .border(
-                width = if (focused) 8.dp else 2.dp,
+                width = if (focused) 3.dp else 1.dp,
                 color = if (focused) AppColors.Accent else Color(0x44FFFFFF),
                 shape = shape,
             )
@@ -114,13 +114,13 @@ fun PlayerControlButton(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = icon,
-                fontSize = 26.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (focused) AppColors.Background else AppColors.Text,
             )
             Text(
                 text = label,
-                fontSize = 14.sp,
+                fontSize = 11.sp,
                 color = if (focused) AppColors.Background else AppColors.Muted,
             )
         }

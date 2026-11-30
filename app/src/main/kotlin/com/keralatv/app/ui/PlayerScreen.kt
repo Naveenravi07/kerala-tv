@@ -1,10 +1,15 @@
 package com.keralatv.app.ui
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +59,18 @@ import androidx.media3.ui.PlayerView
 import com.keralatv.app.data.Channel
 import com.keralatv.app.data.StreamInfo
 import com.keralatv.app.util.VideoAppLauncher
+import kotlinx.coroutines.delay
+
+private const val CONTROLS_TIMEOUT_MS = 3_000L
+
+private val RevealKeys = setOf(
+    KeyEvent.KEYCODE_DPAD_UP,
+    KeyEvent.KEYCODE_DPAD_DOWN,
+    KeyEvent.KEYCODE_DPAD_LEFT,
+    KeyEvent.KEYCODE_DPAD_RIGHT,
+    KeyEvent.KEYCODE_DPAD_CENTER,
+    KeyEvent.KEYCODE_ENTER,
+)
 
 @Composable
 @UnstableApi
@@ -124,17 +146,55 @@ fun PlayerScreen(
         null
     }
 
-    // Start focus on the exit button, or on "Try again" when something went wrong.
     val backFocus = remember { FocusRequester() }
     val retryFocus = remember { FocusRequester() }
+    val rootFocus = remember { FocusRequester() }
+    var controlsVisible by remember(channel.id) { mutableStateOf(true) }
+    var interactionTick by remember(channel.id) { mutableIntStateOf(0) }
+
+    fun revealControls() {
+        controlsVisible = true
+        interactionTick += 1
+    }
+
+    val onRevealKey: (ComposeKeyEvent) -> Boolean = { event ->
+        if (shownError == null &&
+            event.type == KeyEventType.KeyDown &&
+            event.nativeKeyEvent.keyCode in RevealKeys
+        ) {
+            revealControls()
+        }
+        false
+    }
+
     LaunchedEffect(channel.id, shownError != null) {
-        if (shownError == null) backFocus.requestFocus() else retryFocus.requestFocus()
+        if (shownError != null) {
+            controlsVisible = false
+            retryFocus.requestFocus()
+        } else {
+            revealControls()
+        }
+    }
+
+    LaunchedEffect(interactionTick, channel.id, shownError) {
+        if (shownError != null) return@LaunchedEffect
+        delay(CONTROLS_TIMEOUT_MS)
+        controlsVisible = false
+    }
+
+    LaunchedEffect(controlsVisible, shownError) {
+        if (shownError != null) return@LaunchedEffect
+        if (controlsVisible) backFocus.requestFocus() else rootFocus.requestFocus()
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(Color.Black)
+            .focusRequester(rootFocus)
+            .focusable(true)
+            .onPreviewKeyEvent(onRevealKey)
+            .onKeyEvent(onRevealKey),
     ) {
         if (player != null) {
             AndroidView(
@@ -156,45 +216,60 @@ fun PlayerScreen(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                .background(Color(0xB3000000))
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-        ) {
-            Text(channel.name, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        if (shownError == null) {
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xB3000000))
+                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        channel.name,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                }
+            }
         }
 
         if (shownError == null) {
-            // A small floating dock: four clear controls, nothing else covering the picture.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 28.dp),
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xE6141A21))
-                        .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PlayerControlButton(icon = "◀", label = "Previous", onClick = onPreviousChannel)
-                    PlayerControlButton(
-                        icon = if (isPlaying) "❚❚" else "▶",
-                        label = if (isPlaying) "Pause" else "Play",
-                        onClick = togglePlayback,
-                    )
-                    PlayerControlButton(icon = "▶", label = "Next", onClick = onNextChannel)
-                    PlayerControlButton(
-                        icon = "↩",
-                        label = "Channels",
-                        onClick = onBack,
-                        modifier = Modifier.focusRequester(backFocus),
-                    )
+                Box(modifier = Modifier.padding(bottom = 12.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xE6141A21))
+                            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp))
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlayerControlButton(icon = "◀", label = "Previous", onClick = onPreviousChannel)
+                        PlayerControlButton(
+                            icon = if (isPlaying) "❚❚" else "▶",
+                            label = if (isPlaying) "Pause" else "Play",
+                            onClick = togglePlayback,
+                        )
+                        PlayerControlButton(icon = "▶", label = "Next", onClick = onNextChannel)
+                        PlayerControlButton(
+                            icon = "↩",
+                            label = "Channels",
+                            onClick = onBack,
+                            modifier = Modifier.focusRequester(backFocus),
+                        )
+                    }
                 }
             }
         } else {

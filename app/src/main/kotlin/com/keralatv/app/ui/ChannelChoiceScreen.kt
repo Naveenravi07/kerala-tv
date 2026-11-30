@@ -68,48 +68,48 @@ fun ChannelChoiceScreen(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.82f)
-                    .widthIn(max = 700.dp)
-                    .shadow(24.dp, RoundedCornerShape(26.dp))
-                    .clip(RoundedCornerShape(26.dp))
+                    .fillMaxWidth(0.62f)
+                    .widthIn(max = 520.dp)
+                    .shadow(16.dp, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(Color(0xFF121A24))
-                    .border(2.dp, Color(0x44FFFFFF), RoundedCornerShape(26.dp))
-                    .padding(22.dp),
+                    .border(2.dp, Color(0x44FFFFFF), RoundedCornerShape(20.dp))
+                    .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
-                        .background(AppColors.Accent, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 14.dp, vertical = 4.dp),
+                        .background(AppColors.Accent, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
                 ) {
                     Text(
                         text = "KERALA TV",
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppColors.Background,
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
 
                 Text(
                     text = channel.name,
-                    fontSize = 26.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.Text,
                     textAlign = TextAlign.Center,
                 )
 
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
 
                 Text(
                     text = "Choose how to watch",
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     color = AppColors.Muted,
                     textAlign = TextAlign.Center,
                 )
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
                 Box(
                     modifier = Modifier
@@ -125,10 +125,10 @@ fun ChannelChoiceScreen(
                         ),
                 )
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (hasLiveStream) {
@@ -148,7 +148,7 @@ fun ChannelChoiceScreen(
                         title = "YouTube",
                         subtitle = "Opens the video app",
                         detail = youtubeSpec,
-                        tint = Color(0xFFE05252),
+                        tint = Color(0xFFF2F4F7),
                         onClick = onWatchYouTube,
                         modifier = Modifier.weight(1f),
                         autoFocus = !hasLiveStream,
@@ -156,25 +156,25 @@ fun ChannelChoiceScreen(
                 }
 
                 if (youtubeUnavailable) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = "No video app found. Please install SmartTube or YouTube.",
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         color = AppColors.Danger,
                         textAlign = TextAlign.Center,
                     )
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Text(
                     text = "Use ◀ ▶ to choose  •  OK to open",
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     color = AppColors.Muted,
                     textAlign = TextAlign.Center,
                 )
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 TvButton(text = "Back", onClick = onBack, compact = true)
             }
         }
@@ -194,7 +194,7 @@ private fun ChoiceCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val cardFocus = remember { FocusRequester() }
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     LaunchedEffect(autoFocus) {
         if (autoFocus) {
@@ -213,24 +213,24 @@ private fun ChoiceCard(
 
     Column(
         modifier = modifier
-            .defaultMinSize(minHeight = 158.dp)
+            .defaultMinSize(minHeight = 126.dp)
             .clip(shape)
             .background(background)
             .border(
-                width = if (focused) 6.dp else 2.dp,
+                width = if (focused) 3.dp else 2.dp,
                 color = if (focused) AppColors.Accent else Color(0x44FFFFFF),
                 shape = shape,
             )
             .focusRequester(cardFocus)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .padding(14.dp),
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(58.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(if (focused) tint else tint.copy(alpha = 0.22f)),
             contentAlignment = Alignment.Center,
@@ -238,34 +238,34 @@ private fun ChoiceCard(
             Image(
                 painter = painterResource(icon),
                 contentDescription = null,
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
         Text(
             text = title,
-            fontSize = 22.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = foreground,
             textAlign = TextAlign.Center,
         )
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(3.dp))
 
         Text(
             text = subtitle,
-            fontSize = 14.sp,
+            fontSize = 12.sp,
             color = secondary,
             textAlign = TextAlign.Center,
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
 
         Text(
             text = detail,
-            fontSize = 15.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = if (focused) AppColors.Background else AppColors.Accent,
             textAlign = TextAlign.Center,
