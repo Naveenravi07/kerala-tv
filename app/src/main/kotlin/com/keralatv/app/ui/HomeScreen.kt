@@ -1,5 +1,7 @@
 package com.keralatv.app.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,8 +39,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,25 +51,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.keralatv.app.data.Channel
 import com.keralatv.app.data.ChannelGroup
-import com.keralatv.app.data.Grouping
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun HomeScreen(
-    grouping: Grouping,
     groups: List<ChannelGroup>,
     focusedChannelId: String?,
     onFocusedChannelChange: (String) -> Unit,
-    onGroupingChange: (Grouping) -> Unit,
     onOpenChannel: (Channel) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    val restoreId = remember(groups, focusedChannelId) {
+    // Captured once per visit so D-pad focus changes don't yank the rows back to the focused card.
+    val restoreId = remember(groups) {
         val known = groups.any { group -> group.channels.any { it.id == focusedChannelId } }
         if (known) focusedChannelId else groups.firstOrNull()?.channels?.firstOrNull()?.id
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(restoreId, groups) {
+    LaunchedEffect(groups) {
         val groupIndex = groups.indexOfFirst { group ->
             group.channels.any { it.id == restoreId }
         }
@@ -87,19 +93,11 @@ fun HomeScreen(
 
             Spacer(Modifier.weight(1f))
 
-            TvButton(
-                text = Grouping.GENRE.label,
-                selected = grouping == Grouping.GENRE,
-                onClick = { onGroupingChange(Grouping.GENRE) },
+            TvIconButton(
+                icon = Icons.Filled.Settings,
+                contentDescription = "Settings",
+                onClick = onOpenSettings,
             )
-            Spacer(Modifier.width(12.dp))
-            TvButton(
-                text = Grouping.ALPHABETICAL.label,
-                selected = grouping == Grouping.ALPHABETICAL,
-                onClick = { onGroupingChange(Grouping.ALPHABETICAL) },
-            )
-            Spacer(Modifier.width(12.dp))
-            TvButton(text = "Settings", onClick = onOpenSettings)
         }
 
         LazyColumn(
@@ -128,9 +126,17 @@ private fun ChannelRow(
     onOpenChannel: (Channel) -> Unit,
 ) {
     val rowState = rememberLazyListState()
+    val density = LocalDensity.current
     val targetIndex = group.channels.indexOfFirst { it.id == restoreId }
-    LaunchedEffect(restoreId, targetIndex) {
-        if (targetIndex >= 0) rowState.scrollToItem(targetIndex)
+    LaunchedEffect(targetIndex) {
+        if (targetIndex > 0) {
+            // Restore the last watched card near the middle so the card before it stays visible.
+            val viewportWidth = snapshotFlow { rowState.layoutInfo.viewportSize.width }
+                .first { it > 0 }
+            val cardWidth = with(density) { 224.dp.toPx() }
+            val centeredOffset = -((viewportWidth - cardWidth) / 2f).toInt()
+            rowState.animateScrollToItem(targetIndex, centeredOffset)
+        }
     }
 
     Column {
@@ -171,6 +177,22 @@ private fun ChannelCard(
     val cardFocus = remember { FocusRequester() }
     val shape = RoundedCornerShape(16.dp)
 
+    // A short slide-in as each card is composed while the row scrolls.
+    val density = LocalDensity.current
+    val enterOffsetPx = with(density) { 32.dp.toPx() }
+    var entered by remember { mutableStateOf(false) }
+    val slideX by animateFloatAsState(
+        targetValue = if (entered) 0f else enterOffsetPx,
+        animationSpec = tween(durationMillis = 220),
+        label = "channelCardSlide",
+    )
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "channelCardAlpha",
+    )
+    LaunchedEffect(Unit) { entered = true }
+
     LaunchedEffect(restoreFocus) {
         if (restoreFocus) {
             delay(150)
@@ -180,6 +202,10 @@ private fun ChannelCard(
 
     Column(
         modifier = modifier
+            .graphicsLayer {
+                translationX = slideX
+                alpha = cardAlpha
+            }
             .focusRequester(cardFocus)
             .width(224.dp)
             .height(180.dp)

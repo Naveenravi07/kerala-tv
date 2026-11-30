@@ -17,16 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.keralatv.app.data.Grouping
 import com.keralatv.app.util.VideoApp
 
 @Composable
 fun SettingsScreen(
-    grouping: Grouping,
     bigText: Boolean,
     youtubePackage: String?,
     videoApps: List<VideoApp>,
-    onGroupingChange: (Grouping) -> Unit,
     onBigTextChange: (Boolean) -> Unit,
     onYoutubePackageChange: (String?) -> Unit,
     onBack: () -> Unit,
@@ -52,23 +49,6 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            item {
-                SettingBlock(title = "Channel groups") {
-                    TvButton(
-                        text = Grouping.GENRE.label,
-                        subtitle = "News, Entertainment, Movies…",
-                        selected = grouping == Grouping.GENRE,
-                        onClick = { onGroupingChange(Grouping.GENRE) },
-                    )
-                    TvButton(
-                        text = Grouping.ALPHABETICAL.label,
-                        subtitle = "A–E, F–J, K–O…",
-                        selected = grouping == Grouping.ALPHABETICAL,
-                        onClick = { onGroupingChange(Grouping.ALPHABETICAL) },
-                    )
-                }
-            }
-
             item {
                 SettingBlock(title = "Text size") {
                     TvButton(

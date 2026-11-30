@@ -61,6 +61,18 @@ fun ChannelChoiceScreen(
     val iptvSpec = if (quality.isNullOrBlank()) "Live IPTV" else "IPTV • $quality"
     val youtubeSpec = "HD in ${youtubeAppLabel ?: "YouTube"}"
 
+    val liveFocus = remember { FocusRequester() }
+    val youtubeFocus = remember { FocusRequester() }
+    // Once the user focuses anything, the delayed default focus must not steal it back.
+    var focusClaimed by remember { mutableStateOf(false) }
+    LaunchedEffect(channel.id) {
+        focusClaimed = false
+        delay(150)
+        if (!focusClaimed) {
+            (if (hasLiveStream) liveFocus else youtubeFocus).requestFocus()
+        }
+    }
+
     Dialog(
         onDismissRequest = onBack,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -140,7 +152,8 @@ fun ChannelChoiceScreen(
                             tint = Color(0xFF5B8BD8),
                             onClick = onWatchLive,
                             modifier = Modifier.weight(1f),
-                            autoFocus = true,
+                            focusRequester = liveFocus,
+                            onFocused = { focusClaimed = true },
                         )
                     }
                     ChoiceCard(
@@ -151,7 +164,8 @@ fun ChannelChoiceScreen(
                         tint = Color(0xFFF2F4F7),
                         onClick = onWatchYouTube,
                         modifier = Modifier.weight(1f),
-                        autoFocus = !hasLiveStream,
+                        focusRequester = youtubeFocus,
+                        onFocused = { focusClaimed = true },
                     )
                 }
 
@@ -189,19 +203,12 @@ private fun ChoiceCard(
     detail: String,
     tint: Color,
     onClick: () -> Unit,
+    focusRequester: FocusRequester,
+    onFocused: () -> Unit,
     modifier: Modifier = Modifier,
-    autoFocus: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val cardFocus = remember { FocusRequester() }
     val shape = RoundedCornerShape(16.dp)
-
-    LaunchedEffect(autoFocus) {
-        if (autoFocus) {
-            delay(500)
-            cardFocus.requestFocus()
-        }
-    }
 
     val background = if (focused) {
         Brush.linearGradient(listOf(Color(0xFFF7FAFD), Color(0xFFDCE6F0)))
@@ -221,8 +228,11 @@ private fun ChoiceCard(
                 color = if (focused) AppColors.Accent else Color(0x44FFFFFF),
                 shape = shape,
             )
-            .focusRequester(cardFocus)
-            .onFocusChanged { focused = it.isFocused }
+            .focusRequester(focusRequester)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

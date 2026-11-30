@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import com.keralatv.app.data.CatalogLoader
 import com.keralatv.app.data.Channel
-import com.keralatv.app.data.Grouping
 import com.keralatv.app.data.SettingsStore
 import com.keralatv.app.data.groupChannels
 import com.keralatv.app.ui.AppColors
@@ -54,7 +53,6 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val catalog = remember { CatalogLoader.load(this) }
-            var grouping by remember { mutableStateOf(settings.grouping) }
             var bigText by remember { mutableStateOf(settings.bigText) }
             var youtubePackage by remember { mutableStateOf(settings.youtubePackage) }
             var showSettings by remember { mutableStateOf(false) }
@@ -64,7 +62,7 @@ class MainActivity : ComponentActivity() {
             var focusedChannelId by rememberSaveable { mutableStateOf<String?>(null) }
             var showSplash by remember { mutableStateOf(true) }
 
-            val groups = remember(catalog, grouping) { groupChannels(catalog, grouping) }
+            val groups = remember(catalog) { groupChannels(catalog) }
             val flatChannels = remember(groups) { groups.flatMap { it.channels }.distinctBy { it.id } }
             val videoApps = remember(showSettings) { VideoAppLauncher.installedApps(this) }
 
@@ -121,14 +119,9 @@ class MainActivity : ComponentActivity() {
                             )
 
                             showSettings -> SettingsScreen(
-                                grouping = grouping,
                                 bigText = bigText,
                                 youtubePackage = youtubePackage,
                                 videoApps = videoApps,
-                                onGroupingChange = {
-                                    grouping = it
-                                    settings.grouping = it
-                                },
                                 onBigTextChange = {
                                     bigText = it
                                     settings.bigText = it
@@ -141,14 +134,9 @@ class MainActivity : ComponentActivity() {
                             )
 
                             else -> HomeScreen(
-                                grouping = grouping,
                                 groups = groups,
                                 focusedChannelId = focusedChannelId,
                                 onFocusedChannelChange = { focusedChannelId = it },
-                                onGroupingChange = {
-                                    grouping = it
-                                    settings.grouping = it
-                                },
                                 onOpenChannel = { openChannel(it) },
                                 onOpenSettings = { showSettings = true },
                             )

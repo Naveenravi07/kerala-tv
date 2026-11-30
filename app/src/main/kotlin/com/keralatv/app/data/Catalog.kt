@@ -25,11 +25,6 @@ data class Catalog(
     val channels: List<Channel>,
 )
 
-enum class Grouping(val label: String) {
-    GENRE("By Genre"),
-    ALPHABETICAL("A–E");
-}
-
 data class ChannelGroup(val title: String, val channels: List<Channel>)
 
 object CatalogLoader {
@@ -43,41 +38,16 @@ object CatalogLoader {
     }
 }
 
-/** Groups used by the home screen. Both modes are deliberately simple and predictable. */
-fun groupChannels(catalog: Catalog, grouping: Grouping): List<ChannelGroup> {
-    return when (grouping) {
-        Grouping.GENRE -> {
-            val genres = LinkedHashMap<String, MutableList<Channel>>()
-            catalog.genreOrder.forEach { genres[it] = mutableListOf() }
-            catalog.channels.forEach { channel ->
-                genres.getOrPut(channel.genre) { mutableListOf() }.add(channel)
-            }
-            genres.filterValues { it.isNotEmpty() }.map { (title, channels) ->
-                ChannelGroup(title, channels)
-            }
-        }
-
-        Grouping.ALPHABETICAL -> {
-            val buckets = listOf("A–E", "F–J", "K–O", "P–T", "U–Z", "0–9 & others")
-            val grouped = LinkedHashMap<String, MutableList<Channel>>()
-            buckets.forEach { grouped[it] = mutableListOf() }
-            catalog.channels.forEach { channel ->
-                grouped.getOrPut(bucketOf(channel.name)) { mutableListOf() }.add(channel)
-            }
-            grouped.filterValues { it.isNotEmpty() }.map { (title, channels) ->
-                ChannelGroup(title, channels)
-            }
-        }
+/** Home screen groups channels by genre, in the order declared in the catalog. */
+fun groupChannels(catalog: Catalog): List<ChannelGroup> {
+    val genres = LinkedHashMap<String, MutableList<Channel>>()
+    catalog.genreOrder.forEach { genres[it] = mutableListOf() }
+    catalog.channels.forEach { channel ->
+        genres.getOrPut(channel.genre) { mutableListOf() }.add(channel)
     }
-}
-
-private fun bucketOf(name: String): String = when (name.trim().firstOrNull()?.uppercaseChar()) {
-    in 'A'..'E' -> "A–E"
-    in 'F'..'J' -> "F–J"
-    in 'K'..'O' -> "K–O"
-    in 'P'..'T' -> "P–T"
-    in 'U'..'Z' -> "U–Z"
-    else -> "0–9 & others"
+    return genres.filterValues { it.isNotEmpty() }.map { (title, channels) ->
+        ChannelGroup(title, channels)
+    }
 }
 
 /** JSONObject.optString turns JSON null into the literal "null" — never let that reach the UI. */
