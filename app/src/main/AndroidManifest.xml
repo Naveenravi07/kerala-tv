@@ -15,6 +15,12 @@
         <package android:name="com.teamsmart.videomanager.tv.beta" />
         <package android:name="com.google.android.youtube.tv" />
         <package android:name="com.google.android.youtube" />
+        <package android:name="org.schabi.newpipe" />
+        <package android:name="org.schabi.newpipelegacy" />
+        <package android:name="free.rm.skytube" />
+        <package android:name="free.rm.skytube.oss" />
+        <package android:name="free.rm.skytube.extra" />
+        <package android:name="com.futo.platformplayer" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" android:host="www.youtube.com" />

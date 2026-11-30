@@ -9,32 +9,55 @@ data class VideoApp(val label: String, val packageName: String)
 
 /**
  * YouTube itself cannot be used as a library for live channels on a TV. We hand YouTube links
- * to the best installed video app: SmartTube first (quiet, ad-free, TV-friendly), then YouTube.
+ * to the best installed video app: dedicated alternatives first, YouTube last.
  */
 object VideoAppLauncher {
 
     private data class Candidate(val packageName: String, val label: String)
 
-    // SmartTube changed its package name in 2025; keep both so existing installs keep working.
-    private val candidates = listOf(
+    private val alternatives = listOf(
         Candidate("org.smarttube.stable", "SmartTube"),
         Candidate("com.teamsmart.videomanager.tv", "SmartTube"),
         Candidate("com.teamsmart.videomanager.tv.beta", "SmartTube Beta"),
         Candidate("org.smarttube.beta", "SmartTube Beta"),
+        Candidate("org.schabi.newpipe", "NewPipe"),
+        Candidate("org.schabi.newpipelegacy", "NewPipe Legacy"),
+        Candidate("free.rm.skytube", "SkyTube"),
+        Candidate("free.rm.skytube.oss", "SkyTube"),
+        Candidate("free.rm.skytube.extra", "SkyTube"),
+        Candidate("com.futo.platformplayer", "Grayjay"),
+    )
+
+    private val youtube = listOf(
         Candidate("com.google.android.youtube.tv", "YouTube TV"),
         Candidate("com.google.android.youtube", "YouTube"),
     )
 
     fun installedApps(context: Context): List<VideoApp> {
         val pm = context.packageManager
-        return candidates.mapNotNull { candidate ->
+        val apps = LinkedHashMap<String, VideoApp>()
+
+        fun add(packageName: String, label: String) {
+            if (packageName != context.packageName) {
+                apps.putIfAbsent(packageName, VideoApp(label, packageName))
+            }
+        }
+
+        for (candidate in alternatives + youtube) {
             try {
                 val info = pm.getApplicationInfo(candidate.packageName, 0)
-                VideoApp(info.loadLabel(pm).toString(), candidate.packageName)
+                add(candidate.packageName, info.loadLabel(pm).toString().ifBlank { candidate.label })
             } catch (_: PackageManager.NameNotFoundException) {
-                null
+                Unit
             }
-        }.distinctBy { it.packageName }
+        }
+
+        val youtubeLink = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=keralatv"))
+        for (handler in pm.queryIntentActivities(youtubeLink, 0)) {
+            add(handler.activityInfo.packageName, handler.loadLabel(pm).toString())
+        }
+
+        return apps.values.toList()
     }
 
     fun preferredApp(context: Context, preferredPackage: String?): VideoApp? {
