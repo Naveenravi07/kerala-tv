@@ -1,5 +1,6 @@
 package com.keralatv.app.ui
 
+import android.graphics.BitmapFactory
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -39,6 +41,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -86,10 +89,9 @@ fun HomeScreen(
                 .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Text("Kerala TV", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = AppColors.Text)
-                Text("Pick a channel to watch", fontSize = 16.sp, color = AppColors.Muted)
-            }
+            HeaderLogo()
+            Spacer(Modifier.width(8.dp))
+            Text("Kerala TV", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = AppColors.Text)
 
             Spacer(Modifier.weight(1f))
 
@@ -115,6 +117,27 @@ fun HomeScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HeaderLogo() {
+    val context = LocalContext.current
+    val logo = remember {
+        runCatching {
+            val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+            context.assets.open("logo.png").use {
+                BitmapFactory.decodeStream(it, null, options)
+            }?.asImageBitmap()
+        }.getOrNull()
+    }
+    if (logo != null) {
+        Image(
+            bitmap = logo,
+            contentDescription = null,
+            modifier = Modifier.size(32.dp),
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 

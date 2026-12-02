@@ -2,7 +2,6 @@
   "genreOrder": [
     "News",
     "Entertainment",
-    "Movies",
     "Sports",
     "Music",
     "Kids",
@@ -404,7 +403,7 @@
     {
       "id": "AsianetMovies.in",
       "name": "Asianet Movies",
-      "genre": "Movies",
+      "genre": "Entertainment",
       "yt": null,
       "logoRes": "logo_15",
       "streams": [
