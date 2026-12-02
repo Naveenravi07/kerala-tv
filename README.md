@@ -8,9 +8,13 @@ support from the same codebase. Built with Kotlin + Jetpack Compose.
 - Shows only the channels listed in `data/channel_list.json` (15 channels today).
 - Channels are grouped **by Genre** — News, Entertainment, Movies, etc. (order from `channel_list.json`).
 - IPTV/HLS streams play **inside the app** with automatic fallback to the next available source.
-- If a channel has a YouTube link, a simple chooser asks **Watch live TV** or **Watch on SmartTube/YouTube**
-  before opening it. YouTube links use the best installed video app: **SmartTube** → YouTube TV →
-  YouTube → browser. You can pick a specific app in Settings.
+- If a channel has a YouTube link, a simple chooser offers **Live TV** or **YouTube**. Selecting
+  **YouTube** extracts the stream with NewPipeExtractor and plays it in the same ExoPlayer used for
+  IPTV (HLS, progressive or generated DASH video+audio merged). **Holding OK** on the YouTube card
+  opens the video in the preferred external app instead.
+- Sharing a YouTube link to Kerala TV opens the app and plays it directly.
+- If extraction fails, **Open in video app** falls back to the best installed player:
+  **SmartTube** → other installed alternatives → YouTube → browser. You can pick a specific app in Settings.
 - Large text, high contrast, thick focus ring, subtle card slide-in, no sign-in, no recommendations.
 
 ## Source data
@@ -30,8 +34,20 @@ Regenerate the app catalog after editing any source file:
 python3 tools/build_catalog.py
 ```
 
-This writes `app/src/main/assets/catalog.json`, local logo PNGs and the TV launcher banner/icon.
-Keeping logos inside the APK means the channel grid does not depend on third-party image CDNs.
+This writes `app/src/main/assets/catalog.json` and the local channel logo PNGs. Keeping logos
+inside the APK means the channel grid does not depend on third-party image CDNs.
+
+## Branding
+
+`app/src/main/assets/logo.png` is the single source for every branded image: the launcher icon
+(legacy mipmaps + adaptive icon), the Android 12+ system splash, the in-app splash and the TV
+launcher banner. Regenerate them any time the logo changes:
+
+```bash
+python3 tools/generate_icons.py
+```
+
+(`build_catalog.py` runs this automatically at the end.)
 
 ## Build and install
 
@@ -40,13 +56,36 @@ Keeping logos inside the APK means the channel grid does not depend on third-par
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Requires Android SDK 35 and JDK 17. `minSdk` is 24.
+Requires Android SDK 35 and JDK 17. `minSdk` is 24. JitPack is used for NewPipeExtractor, and
+JDK 8+ APIs are desugared for older Android versions.
+
+## Native YouTube playback
+
+`util/YouTubeExtractor.kt` resolves a watch/channel-live URL to a list of playable sources via
+[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (currently v0.27.1). The player
+then treats them exactly like the bundled IPTV streams:
+
+1. Live videos → HLS URL first, then progressive fallbacks
+2. Other videos → adaptive HD video paired with the best audio track, using generated in-memory
+   DASH manifests muxed via `MergingMediaSource`
+3. Progressive video streams → direct URL
+4. HLS URL → existing HLS playback
+
+DASH manifest generation needs a known duration, so live streams stay on HLS.
+
+Signed Google Video URLs expire, so **Try again** re-extracts the original YouTube link instead of
+reusing a stale URL. Age-restricted, members-only, region-blocked or bot-challenged videos may still
+fail; the external-app fallback covers those cases.
+
+**Licence:** NewPipeExtractor is GPLv3-or-later, so this app is distributed under GPLv3 as well.
+See `LICENSE`. YouTube extraction may also conflict with YouTube's Terms of Service and with app
+store policies — this feature is intended for personal/sideloaded use.
 
 ## Remote controls
 
 - **D-pad**: move between channels and buttons
 - **OK**: open the selected channel
-- While watching, four large on-screen buttons are always available: **Previous**, **Play/Pause**, **Next**, **Back to channels**. Focus starts on *Back to channels* so exiting is always one press away.
+- While watching IPTV, four large on-screen buttons are available: **Previous**, **Play/Pause**, **Next**, **Back to channels**. For an extracted YouTube video only **Play/Pause** and **Back** are shown. Focus starts on *Back* so exiting is always one press away.
 - **Back**: also returns to the channel list
 
 ## Design notes
@@ -55,7 +94,9 @@ Requires Android SDK 35 and JDK 17. `minSdk` is 24.
 - 14–32sp text, 180dp channel cards, 64dp buttons, 8dp focus borders.
 - Focus is a **white pill with a thick yellow ring** (yellow pill with a white ring when the item is also the selected mode). No ripples or scaling on buttons; channel cards slide in briefly when they enter a row.
 - Player controls sit in a small floating dock at the bottom: Previous, Play/Pause, Next, Channels.
-- Any channel with a YouTube link in `channel_list.json` first opens a plain chooser: **Watch live TV** or **Watch on SmartTube/YouTube**.
+- Any channel with a YouTube link in `channel_list.json` first opens a plain chooser: **Live TV** or **YouTube**. Tap **YouTube** to play the extracted stream in-app; hold OK to open it in the external video app.
 - A single "Bigger" text setting scales the whole UI by 15%.
 - Playback errors silently try the next stream; only after all sources fail is a large,
-  plain-language error shown with *Try again* and *Watch on YouTube* buttons.
+  plain-language error shown with *Try again* and *Open in video app* buttons.
+- Sun Surya lists a 1080p SDR feed before its HDR10 feed. Some Android TV decoders render
+  HDR10/PQ video as a solid green frame, so the SDR feed is used first and HDR stays as a fallback.

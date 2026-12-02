@@ -1,6 +1,7 @@
 package com.keralatv.app.ui
 
 import android.content.Context
+import android.net.Uri
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -53,12 +54,17 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.dash.DashMediaSource
+import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.keralatv.app.data.Channel
+import com.keralatv.app.data.PlaybackSource
 import com.keralatv.app.data.StreamInfo
 import com.keralatv.app.util.VideoAppLauncher
+import java.io.ByteArrayInputStream
 import kotlinx.coroutines.delay
 
 private const val CONTROLS_TIMEOUT_MS = 3_000L
@@ -72,36 +78,43 @@ private val RevealKeys = setOf(
     KeyEvent.KEYCODE_ENTER,
 )
 
+/** One player for both the bundled IPTV streams and freshly extracted YouTube streams. */
 @Composable
 @UnstableApi
 fun PlayerScreen(
-    channel: Channel,
+    source: PlaybackSource,
     preferredYouTubePackage: String?,
     onBack: () -> Unit,
-    onPreviousChannel: () -> Unit,
-    onNextChannel: () -> Unit,
+    onPreviousChannel: (() -> Unit)? = null,
+    onNextChannel: (() -> Unit)? = null,
+    /** Re-extract a YouTube URL instead of replaying an expired signed stream URL. */
+    onRefresh: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var streamIndex by remember(channel.id) { mutableIntStateOf(0) }
-    var retryKey by remember(channel.id) { mutableIntStateOf(0) }
-    var failedIndexes by remember(channel.id) { mutableStateOf(emptySet<Int>()) }
-    var errorMessage by remember(channel.id) { mutableStateOf<String?>(null) }
-    var noVideoApp by remember(channel.id) { mutableStateOf(false) }
-    var isPlaying by remember(channel.id) { mutableStateOf(true) }
+    var streamIndex by remember(source.key) { mutableIntStateOf(0) }
+    var retryKey by remember(source.key) { mutableIntStateOf(0) }
+    var failedIndexes by remember(source.key) { mutableStateOf(emptySet<Int>()) }
+    var errorMessage by remember(source.key) { mutableStateOf<String?>(null) }
+    var noVideoApp by remember(source.key) { mutableStateOf(false) }
+    var isPlaying by remember(source.key) { mutableStateOf(true) }
 
     val onFailure by rememberUpdatedState {
         failedIndexes = failedIndexes + streamIndex
-        val next = ((streamIndex + 1) until channel.streams.size).firstOrNull { it !in failedIndexes }
+        val next = ((streamIndex + 1) until source.streams.size).firstOrNull { it !in failedIndexes }
         if (next != null) {
             errorMessage = null
             streamIndex = next
         } else {
-            errorMessage = "This channel is not available right now. Please try again."
+            errorMessage = if (source.youtubeUrl != null) {
+                "This video could not be played. YouTube may be blocking the request."
+            } else {
+                "This channel is not available right now. Please try again."
+            }
         }
     }
 
-    val player = remember(channel.id, streamIndex, retryKey) {
-        channel.streams.getOrNull(streamIndex)?.let { buildPlayer(context, it) }
+    val player = remember(source.key, streamIndex, retryKey) {
+        source.streams.getOrNull(streamIndex)?.let { buildPlayer(context, it) }
     }
 
     DisposableEffect(player) {
@@ -140,8 +153,19 @@ fun PlayerScreen(
         }
     }
 
-    val shownError = errorMessage ?: if (channel.streams.isEmpty()) {
-        "This channel has no live stream right now."
+    val retry: () -> Unit = {
+        failedIndexes = emptySet()
+        errorMessage = null
+        noVideoApp = false
+        if (onRefresh != null) onRefresh() else retryKey += 1
+    }
+
+    val shownError = errorMessage ?: if (source.streams.isEmpty()) {
+        if (source.youtubeUrl != null) {
+            "No playable streams were found for this video."
+        } else {
+            "This channel has no live stream right now."
+        }
     } else {
         null
     }
@@ -149,8 +173,8 @@ fun PlayerScreen(
     val backFocus = remember { FocusRequester() }
     val retryFocus = remember { FocusRequester() }
     val rootFocus = remember { FocusRequester() }
-    var controlsVisible by remember(channel.id) { mutableStateOf(true) }
-    var interactionTick by remember(channel.id) { mutableIntStateOf(0) }
+    var controlsVisible by remember(source.key) { mutableStateOf(true) }
+    var interactionTick by remember(source.key) { mutableIntStateOf(0) }
 
     fun revealControls() {
         controlsVisible = true
@@ -167,7 +191,7 @@ fun PlayerScreen(
         false
     }
 
-    LaunchedEffect(channel.id, shownError != null) {
+    LaunchedEffect(source.key, shownError != null) {
         if (shownError != null) {
             controlsVisible = false
             retryFocus.requestFocus()
@@ -176,7 +200,7 @@ fun PlayerScreen(
         }
     }
 
-    LaunchedEffect(interactionTick, channel.id, shownError) {
+    LaunchedEffect(interactionTick, source.key, shownError) {
         if (shownError != null) return@LaunchedEffect
         delay(CONTROLS_TIMEOUT_MS)
         controlsVisible = false
@@ -230,7 +254,7 @@ fun PlayerScreen(
                         .padding(horizontal = 24.dp, vertical = 14.dp),
                 ) {
                     Text(
-                        channel.name,
+                        source.title,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -256,16 +280,24 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        PlayerControlButton(icon = "◀", label = "Previous", onClick = onPreviousChannel)
+                        if (source.canChangeChannel) {
+                            onPreviousChannel?.let {
+                                PlayerControlButton(icon = "◀", label = "Previous", onClick = it)
+                            }
+                        }
                         PlayerControlButton(
                             icon = if (isPlaying) "❚❚" else "▶",
                             label = if (isPlaying) "Pause" else "Play",
                             onClick = togglePlayback,
                         )
-                        PlayerControlButton(icon = "▶", label = "Next", onClick = onNextChannel)
+                        if (source.canChangeChannel) {
+                            onNextChannel?.let {
+                                PlayerControlButton(icon = "▶", label = "Next", onClick = it)
+                            }
+                        }
                         PlayerControlButton(
                             icon = "↩",
-                            label = "Channels",
+                            label = if (source.canChangeChannel) "Channels" else "Back",
                             onClick = onBack,
                             modifier = Modifier.focusRequester(backFocus),
                         )
@@ -285,7 +317,7 @@ fun PlayerScreen(
                     modifier = Modifier.padding(48.dp),
                 ) {
                     Text(
-                        text = channel.name,
+                        text = source.title,
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -305,21 +337,16 @@ fun PlayerScreen(
                     ) {
                         TvButton(
                             text = "Try again",
-                            onClick = {
-                                failedIndexes = emptySet()
-                                errorMessage = null
-                                noVideoApp = false
-                                retryKey += 1
-                            },
+                            onClick = retry,
                             modifier = Modifier.focusRequester(retryFocus),
                         )
-                        if (channel.yt != null) {
+                        if (source.youtubeUrl != null) {
                             TvButton(
-                                text = "Watch on YouTube",
+                                text = "Open in video app",
                                 onClick = {
                                     if (!VideoAppLauncher.open(
                                             context,
-                                            channel.yt,
+                                            source.youtubeUrl,
                                             preferredYouTubePackage,
                                         )
                                     ) {
@@ -332,7 +359,7 @@ fun PlayerScreen(
                     if (noVideoApp) {
                         Spacer(Modifier.height(20.dp))
                         Text(
-                            "Please install SmartTube or YouTube to watch this channel.",
+                            "Please install SmartTube or YouTube to watch this video.",
                             fontSize = 20.sp,
                             color = AppColors.Danger,
                             textAlign = TextAlign.Center,
@@ -354,9 +381,36 @@ private fun buildPlayer(context: Context, stream: StreamInfo): ExoPlayer {
     stream.referrer?.let { referrer ->
         dataSourceFactory.setDefaultRequestProperties(mapOf("Referer" to referrer))
     }
+    val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+
+    // Adaptive YouTube formats are video-only: mux their generated DASH audio into the
+    // generated DASH video. Everything else (HLS, remote DASH, plain IPTV URLs) keeps
+    // going through the DefaultMediaSourceFactory as before.
+    val mediaSource = stream.dashManifest?.takeIf { it.isNotBlank() }?.let { manifest ->
+        val videoSource = dashMediaSource(dataSourceFactory, manifest, stream.url)
+        val audioSource = stream.audioDashManifest?.takeIf { it.isNotBlank() }?.let { audio ->
+            dashMediaSource(dataSourceFactory, audio, stream.url)
+        }
+        if (audioSource != null) MergingMediaSource(videoSource, audioSource) else videoSource
+    } ?: mediaSourceFactory.createMediaSource(MediaItem.fromUri(stream.url))
 
     return ExoPlayer.Builder(context)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+        .setMediaSourceFactory(mediaSourceFactory)
         .build()
-        .apply { setMediaItem(MediaItem.fromUri(stream.url)) }
+        .apply { setMediaSource(mediaSource) }
+}
+
+@UnstableApi
+private fun dashMediaSource(
+    dataSourceFactory: DefaultHttpDataSource.Factory,
+    manifestXml: String,
+    url: String,
+): MediaSource {
+    val uri = Uri.parse(url)
+    val manifest = DashManifestParser().parse(
+        uri,
+        ByteArrayInputStream(manifestXml.toByteArray(Charsets.UTF_8)),
+    )
+    return DashMediaSource.Factory(dataSourceFactory)
+        .createMediaSource(manifest, MediaItem.fromUri(uri))
 }

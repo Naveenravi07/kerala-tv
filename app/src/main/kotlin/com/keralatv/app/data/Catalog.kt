@@ -9,6 +9,9 @@ data class StreamInfo(
     val quality: String?,
     val userAgent: String?,
     val referrer: String?,
+    /** In-memory DASH manifests for adaptive YouTube streams (video paired with audio). */
+    val dashManifest: String? = null,
+    val audioDashManifest: String? = null,
 )
 
 data class Channel(

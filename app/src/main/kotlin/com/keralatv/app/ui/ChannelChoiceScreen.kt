@@ -3,7 +3,7 @@ package com.keralatv.app.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,11 +55,12 @@ fun ChannelChoiceScreen(
     youtubeUnavailable: Boolean,
     onWatchLive: () -> Unit,
     onWatchYouTube: () -> Unit,
+    onWatchYouTubeHere: () -> Unit,
     onBack: () -> Unit,
 ) {
     val quality = channel.streams.firstOrNull()?.quality
     val iptvSpec = if (quality.isNullOrBlank()) "Live IPTV" else "IPTV • $quality"
-    val youtubeSpec = "HD in ${youtubeAppLabel ?: "YouTube"}"
+    val youtubeSpec = "Hold for ${youtubeAppLabel ?: "YouTube"}"
 
     val liveFocus = remember { FocusRequester() }
     val youtubeFocus = remember { FocusRequester() }
@@ -157,12 +158,13 @@ fun ChannelChoiceScreen(
                         )
                     }
                     ChoiceCard(
-                        icon = R.drawable.ic_youtube,
+                        icon = R.drawable.ic_set_top_box,
                         title = "YouTube",
-                        subtitle = "Opens the video app",
-                        detail = youtubeSpec,
-                        tint = Color(0xFFF2F4F7),
-                        onClick = onWatchYouTube,
+                        subtitle = "Tap to play here",
+                        detail = "Youtube .1080p",
+                        tint = AppColors.Accent,
+                        onClick = onWatchYouTubeHere,
+                        onLongClick = onWatchYouTube,
                         modifier = Modifier.weight(1f),
                         focusRequester = youtubeFocus,
                         onFocused = { focusClaimed = true },
@@ -180,13 +182,6 @@ fun ChannelChoiceScreen(
                 }
 
                 Spacer(Modifier.height(12.dp))
-
-                Text(
-                    text = "Use ◀ ▶ to choose  •  OK to open",
-                    fontSize = 12.sp,
-                    color = AppColors.Muted,
-                    textAlign = TextAlign.Center,
-                )
 
                 Spacer(Modifier.height(8.dp))
                 TvButton(text = "Back", onClick = onBack, compact = true)
@@ -206,6 +201,7 @@ private fun ChoiceCard(
     focusRequester: FocusRequester,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
@@ -233,7 +229,13 @@ private fun ChoiceCard(
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
             }
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            // combinedClickable handles touch long-press and D-pad "hold OK" for us.
+            .combinedClickable(
+                interactionSource = null,
+                indication = null,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

@@ -3,9 +3,10 @@
     "News",
     "Entertainment",
     "Movies",
-    "Devotional",
+    "Sports",
     "Music",
-    "Kids"
+    "Kids",
+    "Knowledge"
   ],
   "channels": [
     {
@@ -95,6 +96,21 @@
       "id": "AsianetMovies.in",
       "genre": "Movies",
       "yt": null
+    },
+    {
+      "id": "KappaTV.in",
+      "name": "Kappa TV",
+      "genre": "Music"
+    },
+    {
+      "id":"RajMusixMalayalam.in",
+      "name":"Raj Musix Malayalam",
+      "genre":"Music"
+    },
+    {
+      "id": "SafariTV.in",
+      "name": "Safari TV",
+      "genre": "Knowledge"
     }
   ]
 }

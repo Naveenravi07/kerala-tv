@@ -12,8 +12,8 @@ Source (large, kept untouched):
 Output:
   app/src/main/assets/catalog.json
   app/src/main/res/drawable-nodpi/logo_<n>.png
-  app/src/main/res/drawable-nodpi/banner.png
-  app/src/main/res/mipmap-*/ic_launcher.png
+  ...and, via generate_icons.py, every branded image (banner, launcher icons,
+  splash art) derived from app/src/main/assets/logo.png
 """
 
 from __future__ import annotations
@@ -24,7 +24,9 @@ import re
 import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
+
+import generate_icons
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -32,8 +34,6 @@ ASSETS = ROOT / "app" / "src" / "main" / "assets"
 RES = ROOT / "app" / "src" / "main" / "res"
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
-FONT_BOLD = "/usr/share/fonts/liberation/LiberationSans-Bold.ttf"
-FONT_REGULAR = "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"
 
 QUALITY_RANK = {"4k": 5, "2160p": 5, "1080p": 4, "720p": 3, "576p": 2, "540p": 2, "396p": 1, "240p": 0}
 BAD_LABELS = ("geo-blocked", "not 24/7", "requires subscription", "requires login")
@@ -119,30 +119,6 @@ def logo_asset(image: Image.Image, path: Path) -> bool:
         return False
 
 
-def make_banner(path: Path) -> None:
-    image = Image.new("RGB", (320, 180), (11, 15, 20))
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((4, 4, 315, 175), outline=(255, 213, 74), width=4)
-    draw.rounded_rectangle((28, 46, 292, 112), radius=10, fill=(26, 34, 44))
-    title = ImageFont.truetype(FONT_BOLD, 34)
-    sub = ImageFont.truetype(FONT_REGULAR, 17)
-    draw.text((160, 78), "Kerala TV", font=title, fill=(255, 255, 255), anchor="mm")
-    draw.text((160, 142), "Live channels, made simple", font=sub, fill=(255, 213, 74), anchor="mm")
-    image.save(path)
-
-
-def make_icon(path: Path, size: int) -> None:
-    image = Image.new("RGBA", (size, size), (11, 15, 20, 255))
-    draw = ImageDraw.Draw(image)
-    s = size / 512
-    draw.rounded_rectangle((64 * s, 150 * s, 448 * s, 370 * s), radius=28 * s,
-                           fill=(255, 213, 74, 255))
-    draw.rectangle((104 * s, 190 * s, 408 * s, 330 * s), fill=(11, 15, 20, 255))
-    draw.line((356 * s, 120 * s, 408 * s, 120 * s), fill=(255, 255, 255, 255), width=max(1, int(22 * s)))
-    draw.line((382 * s, 94 * s, 382 * s, 146 * s), fill=(255, 255, 255, 255), width=max(1, int(22 * s)))
-    image.convert("RGB").save(path)
-
-
 def main() -> None:
     playlist = load("channel_list.json")
     data_by_id = {c["id"]: c for c in load("data.json")}
@@ -212,11 +188,8 @@ def main() -> None:
     target = ASSETS / "catalog.json"
     target.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    make_banner(logo_dir / "banner.png")
-    for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
-        folder = RES / f"mipmap-{density}"
-        folder.mkdir(parents=True, exist_ok=True)
-        make_icon(folder / "ic_launcher.png", size)
+    # Banner, launcher icons and splash art all come from the app logo.
+    generate_icons.main()
 
     print(f"\nWrote {target.relative_to(ROOT)} ({target.stat().st_size:,} bytes) "
           f"with {len(output_channels)} channels.")
