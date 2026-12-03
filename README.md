@@ -37,6 +37,22 @@ python3 tools/build_catalog.py
 This writes `app/src/main/assets/catalog.json` and the local channel logo PNGs. Keeping logos
 inside the APK means the channel grid does not depend on third-party image CDNs.
 
+### Automatic catalog refresh
+
+`.github/workflows/refresh-catalog.yml` runs every 6 hours (and can be started manually). It
+downloads the current `streams.json`, `logos.json` and `channels.json` from the
+[iptv-org API](https://github.com/iptv-org/api), rebuilds the catalog with
+`python3 tools/build_catalog.py --no-image-refresh`, and commits the result when anything changed.
+The `--no-image-refresh` mode reuses the logos already bundled in the APK, so CI only refreshes
+stream data and does not depend on third-party logo CDNs.
+
+At startup the app loads the last valid catalog from its local cache (or the APK copy on first
+run), then fetches the GitHub-hosted `catalog.json` in the background. The remote catalog supplies
+the channel list, genres, names, YouTube links and streams. Logo drawables cannot be added at
+runtime, so they are matched from the APK by channel id; a newly added channel shows its name until
+the next APK build bundles its logo. If the network or remote file is unavailable, the app keeps
+using the cached/bundled catalog.
+
 ## Branding
 
 `app/src/main/assets/logo.png` is the single source for every branded image: the launcher icon

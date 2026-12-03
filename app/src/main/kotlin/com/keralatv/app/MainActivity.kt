@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         val settings = SettingsStore(this)
 
         setContent {
-            val catalog = remember { CatalogLoader.load(this) }
+            var catalog by remember { mutableStateOf(CatalogLoader.load(this)) }
             var textSize by remember { mutableStateOf(settings.textSize) }
             var youtubePackage by remember { mutableStateOf(settings.youtubePackage) }
             var showSettings by remember { mutableStateOf(false) }
@@ -77,6 +77,15 @@ class MainActivity : ComponentActivity() {
             var youtubeRequest by remember { mutableStateOf<String?>(null) }
             var extractionState by remember { mutableStateOf<YouTubeUiState>(YouTubeUiState.Idle) }
             var extractKey by remember { mutableIntStateOf(0) }
+
+            LaunchedEffect(Unit) {
+                val refreshed = CatalogLoader.refresh(this@MainActivity)
+                // Don't swap the catalog while something is already playing; the next
+                // launch will use the cache written by this refresh.
+                if (refreshed != null && playingId == null && youtubeRequest == null) {
+                    catalog = refreshed
+                }
+            }
 
             val groups = remember(catalog) { groupChannels(catalog) }
             val flatChannels = remember(groups) { groups.flatMap { it.channels }.distinctBy { it.id } }

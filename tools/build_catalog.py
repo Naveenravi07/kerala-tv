@@ -3,6 +3,10 @@
 
 Run from anywhere:  python3 tools/build_catalog.py
 
+With --no-image-refresh, logos already bundled in the APK are reused and no
+images/icons are downloaded or regenerated. This is what the scheduled GitHub
+Action uses when it only wants fresh streams.
+
 Source (large, kept untouched):
   data/channel_list.json  - the channels the app must show
   data/data.json          - channel metadata (names, websites, ...)
@@ -18,15 +22,12 @@ Output:
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import re
 import urllib.request
 from pathlib import Path
-
-from PIL import Image
-
-import generate_icons
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -43,6 +44,23 @@ MAX_STREAMS = 5
 def load(name: str):
     with (DATA / name).open(encoding="utf-8") as f:
         return json.load(f)
+
+
+def bundled_logos() -> dict[str, str | None]:
+    """Map channel id -> already-bundled drawable name, used by CI refreshes."""
+    path = ASSETS / "catalog.json"
+    if not path.exists():
+        return {}
+    try:
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"! could not read existing catalog for logos: {exc}")
+        return {}
+    return {
+        channel.get("id"): channel.get("logoRes")
+        for channel in catalog.get("channels", [])
+        if isinstance(channel, dict) and channel.get("id")
+    }
 
 
 def pretty_name(channel_id: str) -> str:
@@ -92,6 +110,8 @@ def logo_score(logo: dict) -> int:
 
 
 def fetch_image(url: str) -> Image.Image | None:
+    from PIL import Image
+
     try:
         request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "image/*,*/*"})
         with urllib.request.urlopen(request, timeout=12) as response:
@@ -106,6 +126,8 @@ def fetch_image(url: str) -> Image.Image | None:
 
 def logo_asset(image: Image.Image, path: Path) -> bool:
     """Fit a logo on a transparent 320x180 canvas so all cards look uniform."""
+    from PIL import Image
+
     image.thumbnail((296, 150), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (320, 180), (255, 255, 255, 0))
     x = (canvas.width - image.width) // 2
@@ -119,19 +141,30 @@ def logo_asset(image: Image.Image, path: Path) -> bool:
         return False
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--no-image-refresh",
+        action="store_true",
+        help="reuse logos already bundled in the APK instead of downloading images",
+    )
+    args = parser.parse_args(argv)
+
     playlist = load("channel_list.json")
     data_by_id = {c["id"]: c for c in load("data.json")}
     logos_by_id: dict[str, list] = {}
-    for logo in load("logos.json"):
-        logos_by_id.setdefault(logo.get("channel"), []).append(logo)
+    if not args.no_image_refresh:
+        for logo in load("logos.json"):
+            logos_by_id.setdefault(logo.get("channel"), []).append(logo)
+    existing_logos = bundled_logos() if args.no_image_refresh else {}
     streams_by_id: dict[str, list] = {}
     for stream in load("streams.json"):
         streams_by_id.setdefault(stream.get("channel"), []).append(stream)
 
     ASSETS.mkdir(parents=True, exist_ok=True)
-    logo_dir = RES / "drawable-nodpi"
-    logo_dir.mkdir(parents=True, exist_ok=True)
+    if not args.no_image_refresh:
+        logo_dir = RES / "drawable-nodpi"
+        logo_dir.mkdir(parents=True, exist_ok=True)
 
     output_channels = []
     for index, entry in enumerate(playlist["channels"]):
@@ -160,20 +193,24 @@ def main() -> None:
         print(f"    streams: {len(streams)} (of {len(raw_streams)}), "
               f"best={raw_streams[0]['quality'] if raw_streams else '-'}")
 
-        logo_name = None
-        candidates = sorted(
-            (logo for alias in aliases for logo in logos_by_id.get(alias, [])),
-            key=logo_score, reverse=True,
-        )
-        for candidate in candidates[:5]:
-            image = fetch_image(candidate.get("url"))
-            if image is None:
-                continue
-            logo_name = f"logo_{index}"
-            if logo_asset(image, logo_dir / f"{logo_name}.png"):
-                break
+        if args.no_image_refresh:
+            logo_name = existing_logos.get(primary)
+            print(f"    logo: {logo_name or 'text fallback'} (bundled)")
+        else:
             logo_name = None
-        print(f"    logo: {logo_name or 'text fallback'}")
+            candidates = sorted(
+                (logo for alias in aliases for logo in logos_by_id.get(alias, [])),
+                key=logo_score, reverse=True,
+            )
+            for candidate in candidates[:5]:
+                image = fetch_image(candidate.get("url"))
+                if image is None:
+                    continue
+                logo_name = f"logo_{index}"
+                if logo_asset(image, logo_dir / f"{logo_name}.png"):
+                    break
+                logo_name = None
+            print(f"    logo: {logo_name or 'text fallback'}")
 
         output_channels.append({
             "id": primary,
@@ -189,7 +226,10 @@ def main() -> None:
     target.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Banner, launcher icons and splash art all come from the app logo.
-    generate_icons.main()
+    if not args.no_image_refresh:
+        import generate_icons
+
+        generate_icons.main()
 
     print(f"\nWrote {target.relative_to(ROOT)} ({target.stat().st_size:,} bytes) "
           f"with {len(output_channels)} channels.")
