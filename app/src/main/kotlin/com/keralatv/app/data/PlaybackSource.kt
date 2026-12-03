@@ -10,7 +10,7 @@ data class PlaybackSource(
     val streams: List<StreamInfo>,
     /** Present for YouTube sources so the player can offer the external-app fallback. */
     val youtubeUrl: String? = null,
-    /** IPTV channels can be changed with the ◀ ▶ buttons; a single extracted video cannot. */
+    /** Whether remote CH+/CH- can move to another channel while this source plays. */
     val canChangeChannel: Boolean = false,
 )
 

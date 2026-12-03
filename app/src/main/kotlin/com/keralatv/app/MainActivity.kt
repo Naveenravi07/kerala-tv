@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import com.keralatv.app.data.CatalogLoader
 import com.keralatv.app.data.Channel
 import com.keralatv.app.data.PlaybackSource
 import com.keralatv.app.data.SettingsStore
+import com.keralatv.app.data.circularStep
 import com.keralatv.app.data.groupChannels
 import com.keralatv.app.data.toPlaybackSource
 import com.keralatv.app.ui.AppGradients
@@ -64,6 +66,9 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var choosingId by remember { mutableStateOf<String?>(null) }
             var playingId by remember { mutableStateOf<String?>(null) }
+            var playerVolume by remember { mutableFloatStateOf(1f) }
+            var youtubeChannelId by remember { mutableStateOf<String?>(null) }
+            var youtubeGenre by remember { mutableStateOf<String?>(null) }
             var youtubeUnavailable by remember { mutableStateOf(false) }
             var focusedChannelId by rememberSaveable { mutableStateOf<String?>(null) }
             var showSplash by remember { mutableStateOf(true) }
@@ -76,26 +81,69 @@ class MainActivity : ComponentActivity() {
             val flatChannels = remember(groups) { groups.flatMap { it.channels }.distinctBy { it.id } }
             val videoApps = remember(showSettings) { VideoAppLauncher.installedApps(this) }
 
-            fun startYouTube(url: String) {
+            fun startYouTube(url: String, channel: Channel?) {
                 choosingId = null
                 showSettings = false
                 playingId = null
                 youtubeUnavailable = false
-                extractionState = YouTubeUiState.Idle
+                extractionState = YouTubeUiState.Loading
                 youtubeRequest = url
+                youtubeChannelId = channel?.id
+                youtubeGenre = channel?.genre
+                if (channel != null) focusedChannelId = channel.id
                 extractKey += 1
             }
 
             fun stopYouTube() {
                 youtubeRequest = null
                 extractionState = YouTubeUiState.Idle
+                youtubeChannelId = null
+                youtubeGenre = null
+            }
+
+            fun playLive(channel: Channel) {
+                youtubeRequest = null
+                extractionState = YouTubeUiState.Idle
+                youtubeChannelId = null
+                youtubeGenre = null
+                youtubeUnavailable = false
+                choosingId = null
+                focusedChannelId = channel.id
+                playingId = channel.id
+            }
+
+            /** CH+/CH- while watching IPTV: next/previous playable channel in the same genre. */
+            fun stepLive(step: Int) {
+                val current = flatChannels.firstOrNull { it.id == playingId } ?: return
+                groups.firstOrNull { it.title == current.genre }
+                    ?.channels
+                    .orEmpty()
+                    .filter { it.streams.isNotEmpty() }
+                    .circularStep(current.id, step)
+                    ?.let { playLive(it) }
+            }
+
+            /** CH+/CH- while watching YouTube: stay on YouTube, same genre, wrapping around. */
+            fun stepYouTube(step: Int) {
+                val fallbackGenre = groups.firstOrNull { group ->
+                    group.channels.any { it.yt != null }
+                }?.title
+                val pool = groups
+                    .firstOrNull { it.title == (youtubeGenre ?: fallbackGenre) }
+                    ?.channels
+                    .orEmpty()
+                    .filter { it.yt != null }
+                    .ifEmpty { flatChannels.filter { it.yt != null } }
+                pool.circularStep(youtubeChannelId, step)?.let { next ->
+                    if (next.id != youtubeChannelId) startYouTube(next.yt!!, next)
+                }
             }
 
             LaunchedEffect(pendingDeepLink) {
                 pendingDeepLink?.let { url ->
                     pendingDeepLink = null
                     showSplash = false
-                    startYouTube(url)
+                    startYouTube(url, channel = null)
                 }
             }
 
@@ -122,8 +170,7 @@ class MainActivity : ComponentActivity() {
                     playingId = null
                     choosingId = channel.id
                 } else {
-                    choosingId = null
-                    playingId = channel.id
+                    playLive(channel)
                 }
             }
 
@@ -163,15 +210,11 @@ class MainActivity : ComponentActivity() {
                                     .toPlaybackSource()
                                     .copy(canChangeChannel = true),
                                 preferredYouTubePackage = youtubePackage,
+                                volume = playerVolume,
+                                onVolumeChange = { playerVolume = it },
                                 onBack = { playingId = null },
-                                onPreviousChannel = {
-                                    if (playingIndex > 0) openChannel(flatChannels[playingIndex - 1])
-                                },
-                                onNextChannel = {
-                                    if (playingIndex < flatChannels.lastIndex) {
-                                        openChannel(flatChannels[playingIndex + 1])
-                                    }
-                                },
+                                onPreviousChannel = { stepLive(-1) },
+                                onNextChannel = { stepLive(1) },
                             )
 
                             readyVideo != null -> PlayerScreen(
@@ -180,9 +223,14 @@ class MainActivity : ComponentActivity() {
                                     title = readyVideo.title,
                                     streams = readyVideo.streams,
                                     youtubeUrl = readyVideo.url,
+                                    canChangeChannel = true,
                                 ),
                                 preferredYouTubePackage = youtubePackage,
+                                volume = playerVolume,
+                                onVolumeChange = { playerVolume = it },
                                 onBack = { stopYouTube() },
+                                onPreviousChannel = { stepYouTube(-1) },
+                                onNextChannel = { stepYouTube(1) },
                                 onRefresh = { extractKey += 1 },
                             )
 
@@ -237,7 +285,7 @@ class MainActivity : ComponentActivity() {
                             youtubeUnavailable = youtubeUnavailable,
                             onWatchLive = {
                                 choosingId = null
-                                playingId = channel.id
+                                playLive(channel)
                             },
                             onWatchYouTube = {
                                 val url = channel.yt
@@ -245,7 +293,7 @@ class MainActivity : ComponentActivity() {
                                     !VideoAppLauncher.open(this, url, youtubePackage)
                             },
                             onWatchYouTubeHere = {
-                                channel.yt?.let { startYouTube(it) }
+                                channel.yt?.let { startYouTube(it, channel) }
                             },
                             onBack = {
                                 choosingId = null

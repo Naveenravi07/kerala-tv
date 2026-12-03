@@ -85,7 +85,9 @@ store policies — this feature is intended for personal/sideloaded use.
 
 - **D-pad**: move between channels and buttons
 - **OK**: open the selected channel
-- While watching IPTV, four large on-screen buttons are available: **Previous**, **Play/Pause**, **Next**, **Back to channels**. For an extracted YouTube video only **Play/Pause** and **Back** are shown. Focus starts on *Back* so exiting is always one press away.
+- **Volume up / down**: changes the in-app player volume (the level is remembered across channel switches). On TVs where the remote's volume buttons are handled by the TV itself, use the TV's own volume control.
+- **CH+ / CH-**: changes to the next/previous channel **in the same genre**, wrapping around at the end. While watching a YouTube-extracted channel, it stays in YouTube mode and moves through the YouTube-enabled channels of that genre, so you don't have to choose again for every channel. Page Up/Down and Media Next/Previous work as substitutes on remotes without dedicated channel keys.
+- While watching IPTV, large on-screen buttons are available: **Previous**, **Play/Pause**, **Next**, **Fit/Zoom/Fill**, **Back to channels**. The same channel buttons are shown for extracted YouTube playback. Focus starts on *Back* so exiting is always one press away.
 - **Back**: also returns to the channel list
 
 ## Design notes
@@ -93,7 +95,7 @@ store policies — this feature is intended for personal/sideloaded use.
 - Menus use a subtle deep-red → deep-blue gradient; cards and text stay dark/high-contrast so the yellow focus ring remains obvious.
 - 14–32sp text, 180dp channel cards, 64dp buttons, 8dp focus borders.
 - Focus is a **white pill with a thick yellow ring** (yellow pill with a white ring when the item is also the selected mode). No ripples or scaling on buttons; channel cards slide in briefly when they enter a row.
-- Player controls sit in a small floating dock at the bottom: Previous, Play/Pause, Next, Channels.
+- Player controls sit in a small floating dock at the bottom: Previous, Play/Pause, Next, Fit/Zoom/Fill, Channels.
 - Any channel with a YouTube link in `channel_list.json` first opens a plain chooser: **Live TV** or **YouTube**. Tap **YouTube** to play the extracted stream in-app; hold OK to open it in the external video app.
 - A single "Bigger" text setting scales the whole UI by 15%.
 - Playback errors silently try the next stream; only after all sources fail is a large,

@@ -68,6 +68,7 @@ import java.io.ByteArrayInputStream
 import kotlinx.coroutines.delay
 
 private const val CONTROLS_TIMEOUT_MS = 3_000L
+private const val VOLUME_STEP = 0.1f
 
 private val RevealKeys = setOf(
     KeyEvent.KEYCODE_DPAD_UP,
@@ -78,12 +79,29 @@ private val RevealKeys = setOf(
     KeyEvent.KEYCODE_ENTER,
 )
 
+private val VolumeUpKeys = setOf(KeyEvent.KEYCODE_VOLUME_UP)
+private val VolumeDownKeys = setOf(KeyEvent.KEYCODE_VOLUME_DOWN)
+
+// Many TV remotes send PAGE or MEDIA keys instead of dedicated CH+/CH- keys.
+private val ChannelUpKeys = setOf(
+    KeyEvent.KEYCODE_CHANNEL_UP,
+    KeyEvent.KEYCODE_PAGE_UP,
+    KeyEvent.KEYCODE_MEDIA_NEXT,
+)
+private val ChannelDownKeys = setOf(
+    KeyEvent.KEYCODE_CHANNEL_DOWN,
+    KeyEvent.KEYCODE_PAGE_DOWN,
+    KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+)
+
 /** One player for both the bundled IPTV streams and freshly extracted YouTube streams. */
 @Composable
 @UnstableApi
 fun PlayerScreen(
     source: PlaybackSource,
     preferredYouTubePackage: String?,
+    volume: Float = 1f,
+    onVolumeChange: (Float) -> Unit = {},
     onBack: () -> Unit,
     onPreviousChannel: (() -> Unit)? = null,
     onNextChannel: (() -> Unit)? = null,
@@ -141,6 +159,11 @@ fun PlayerScreen(
         }
     }
 
+    // Volume is app-wide so it survives channel and IPTV/YouTube switches.
+    LaunchedEffect(player, volume) {
+        player?.volume = volume.coerceIn(0f, 1f)
+    }
+
     val togglePlayback: () -> Unit = {
         player?.let { p ->
             if (p.isPlaying) {
@@ -175,20 +198,59 @@ fun PlayerScreen(
     val rootFocus = remember { FocusRequester() }
     var controlsVisible by remember(source.key) { mutableStateOf(true) }
     var interactionTick by remember(source.key) { mutableIntStateOf(0) }
+    var resizeMode by remember(source.key) { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+
+    val resizeLabel = when (resizeMode) {
+        AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "Zoom"
+        AspectRatioFrameLayout.RESIZE_MODE_FILL -> "Fill"
+        else -> "Fit"
+    }
 
     fun revealControls() {
         controlsVisible = true
         interactionTick += 1
     }
 
-    val onRevealKey: (ComposeKeyEvent) -> Boolean = { event ->
-        if (shownError == null &&
-            event.type == KeyEventType.KeyDown &&
-            event.nativeKeyEvent.keyCode in RevealKeys
-        ) {
-            revealControls()
+    fun cycleResizeMode() {
+        resizeMode = when (resizeMode) {
+            AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
-        false
+        revealControls()
+    }
+
+    fun changeVolume(delta: Float) {
+        onVolumeChange((volume + delta).coerceIn(0f, 1f))
+    }
+
+    val onPlayerKey: (ComposeKeyEvent) -> Boolean = { event ->
+        val keyCode = event.nativeKeyEvent.keyCode
+        val isFirstPress = event.nativeKeyEvent.repeatCount == 0
+        when {
+            event.type != KeyEventType.KeyDown -> false
+            keyCode in VolumeDownKeys -> {
+                changeVolume(-VOLUME_STEP)
+                true
+            }
+            keyCode in VolumeUpKeys -> {
+                changeVolume(VOLUME_STEP)
+                true
+            }
+            keyCode in ChannelUpKeys -> {
+                if (isFirstPress) onNextChannel?.invoke()
+                onNextChannel != null
+            }
+            keyCode in ChannelDownKeys -> {
+                if (isFirstPress) onPreviousChannel?.invoke()
+                onPreviousChannel != null
+            }
+            keyCode in RevealKeys -> {
+                if (shownError == null) revealControls()
+                false
+            }
+            else -> false
+        }
     }
 
     LaunchedEffect(source.key, shownError != null) {
@@ -217,8 +279,8 @@ fun PlayerScreen(
             .background(Color.Black)
             .focusRequester(rootFocus)
             .focusable(true)
-            .onPreviewKeyEvent(onRevealKey)
-            .onKeyEvent(onRevealKey),
+            .onPreviewKeyEvent(onPlayerKey)
+            .onKeyEvent(onPlayerKey),
     ) {
         if (player != null) {
             AndroidView(
@@ -226,7 +288,7 @@ fun PlayerScreen(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        this.resizeMode = resizeMode
                         setBackgroundColor(android.graphics.Color.BLACK)
                         isFocusable = false
                         descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
@@ -236,7 +298,10 @@ fun PlayerScreen(
                         )
                     }
                 },
-                update = { it.player = player },
+                update = { view ->
+                    view.player = player
+                    view.resizeMode = resizeMode
+                },
             )
         }
 
@@ -282,7 +347,7 @@ fun PlayerScreen(
                     ) {
                         if (source.canChangeChannel) {
                             onPreviousChannel?.let {
-                                PlayerControlButton(icon = "◀", label = "Previous", onClick = it)
+                                PlayerControlButton(icon = "◀◀", label = "Previous", onClick = it)
                             }
                         }
                         PlayerControlButton(
@@ -292,9 +357,14 @@ fun PlayerScreen(
                         )
                         if (source.canChangeChannel) {
                             onNextChannel?.let {
-                                PlayerControlButton(icon = "▶", label = "Next", onClick = it)
+                                PlayerControlButton(icon = "▶▶", label = "Next", onClick = it)
                             }
                         }
+                        PlayerControlButton(
+                            icon = "⤢",
+                            label = resizeLabel,
+                            onClick = { cycleResizeMode() },
+                        )
                         PlayerControlButton(
                             icon = "↩",
                             label = if (source.canChangeChannel) "Channels" else "Back",

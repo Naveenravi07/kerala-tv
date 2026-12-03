@@ -41,6 +41,18 @@ object CatalogLoader {
     }
 }
 
+/** Step through [channels] in order, wrapping around at both ends. */
+fun List<Channel>.circularStep(currentId: String?, step: Int): Channel? {
+    if (isEmpty()) return null
+    val currentIndex = indexOfFirst { it.id == currentId }
+    val nextIndex = if (currentIndex < 0) {
+        if (step < 0) lastIndex else 0
+    } else {
+        (currentIndex + step).mod(size)
+    }
+    return this[nextIndex]
+}
+
 /** Home screen groups channels by genre, in the order declared in the catalog. */
 fun groupChannels(catalog: Catalog): List<ChannelGroup> {
     val genres = LinkedHashMap<String, MutableList<Channel>>()
