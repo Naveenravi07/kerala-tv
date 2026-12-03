@@ -165,9 +165,7 @@ private fun ChannelRow(
     Column {
         Text(
             text = group.title,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            color = AppColors.Accent,
+            style = AppTypography.CategoryTitle,
         )
         Spacer(Modifier.height(10.dp))
         LazyRow(

@@ -1,9 +1,12 @@
 package com.keralatv.app.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import android.view.KeyEvent
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -109,6 +112,15 @@ fun PlayerScreen(
     onRefresh: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+
+    // The TV's own screen timeout must not put the display to sleep during playback.
+    val activity = context.findActivity()
+    DisposableEffect(activity) {
+        val window = activity?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
     var streamIndex by remember(source.key) { mutableIntStateOf(0) }
     var retryKey by remember(source.key) { mutableIntStateOf(0) }
     var failedIndexes by remember(source.key) { mutableStateOf(emptySet<Int>()) }
@@ -441,6 +453,13 @@ fun PlayerScreen(
             }
         }
     }
+}
+
+/** Compose's context is often a wrapper, so unwrap it to reach the hosting activity's window. */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @UnstableApi

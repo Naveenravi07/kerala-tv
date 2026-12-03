@@ -17,14 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.keralatv.app.data.TextSize
 import com.keralatv.app.util.VideoApp
 
 @Composable
 fun SettingsScreen(
-    bigText: Boolean,
+    textSize: TextSize,
     youtubePackage: String?,
     videoApps: List<VideoApp>,
-    onBigTextChange: (Boolean) -> Unit,
+    onTextSizeChange: (TextSize) -> Unit,
     onYoutubePackageChange: (String?) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -52,14 +53,19 @@ fun SettingsScreen(
             item {
                 SettingBlock(title = "Text size") {
                     TvButton(
+                        text = "Smaller",
+                        selected = textSize == TextSize.SMALLER,
+                        onClick = { onTextSizeChange(TextSize.SMALLER) },
+                    )
+                    TvButton(
                         text = "Normal",
-                        selected = !bigText,
-                        onClick = { onBigTextChange(false) },
+                        selected = textSize == TextSize.NORMAL,
+                        onClick = { onTextSizeChange(TextSize.NORMAL) },
                     )
                     TvButton(
                         text = "Bigger",
-                        selected = bigText,
-                        onClick = { onBigTextChange(true) },
+                        selected = textSize == TextSize.BIGGER,
+                        onClick = { onTextSizeChange(TextSize.BIGGER) },
                     )
                 }
             }

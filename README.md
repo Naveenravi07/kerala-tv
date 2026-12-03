@@ -51,10 +51,24 @@ python3 tools/generate_icons.py
 
 ## Build and install
 
+Debug build (for development):
+
 ```bash
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Release build for a real Google TV / Android TV device:
+
+```bash
+./gradlew :app:assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Release APKs are signed. The signing keystore and passwords are local-only and gitignored
+(`keystore/` and `keystore.properties`). `keystore.properties.example` shows the expected format.
+Keep a safe backup of the keystore and `keystore.properties` and reuse the **same** key for every
+release, otherwise Android will refuse to upgrade the app on a device that already has it installed.
 
 Requires Android SDK 35 and JDK 17. `minSdk` is 24. JitPack is used for NewPipeExtractor, and
 JDK 8+ APIs are desugared for older Android versions.
@@ -97,7 +111,7 @@ store policies — this feature is intended for personal/sideloaded use.
 - Focus is a **white pill with a thick yellow ring** (yellow pill with a white ring when the item is also the selected mode). No ripples or scaling on buttons; channel cards slide in briefly when they enter a row.
 - Player controls sit in a small floating dock at the bottom: Previous, Play/Pause, Next, Fit/Zoom/Fill, Channels.
 - Any channel with a YouTube link in `channel_list.json` first opens a plain chooser: **Live TV** or **YouTube**. Tap **YouTube** to play the extracted stream in-app; hold OK to open it in the external video app.
-- A single "Bigger" text setting scales the whole UI by 15%.
+- Three text sizes scale the whole UI, including the top bar: **Smaller** (80%), **Normal** (100%), and **Bigger** (115%).
 - Playback errors silently try the next stream; only after all sources fail is a large,
   plain-language error shown with *Try again* and *Open in video app* buttons.
 - Sun Surya lists a 1080p SDR feed before its HDR10 feed. Some Android TV decoders render

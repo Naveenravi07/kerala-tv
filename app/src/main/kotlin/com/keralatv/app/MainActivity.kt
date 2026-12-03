@@ -31,6 +31,7 @@ import com.keralatv.app.data.CatalogLoader
 import com.keralatv.app.data.Channel
 import com.keralatv.app.data.PlaybackSource
 import com.keralatv.app.data.SettingsStore
+import com.keralatv.app.data.TextSize
 import com.keralatv.app.data.circularStep
 import com.keralatv.app.data.groupChannels
 import com.keralatv.app.data.toPlaybackSource
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val catalog = remember { CatalogLoader.load(this) }
-            var bigText by remember { mutableStateOf(settings.bigText) }
+            var textSize by remember { mutableStateOf(settings.textSize) }
             var youtubePackage by remember { mutableStateOf(settings.youtubePackage) }
             var showSettings by remember { mutableStateOf(false) }
             var choosingId by remember { mutableStateOf<String?>(null) }
@@ -174,7 +175,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            AppTheme(bigText = bigText) {
+            AppTheme(textSize = textSize) {
                 if (showSplash) {
                     SplashScreen(onFinished = { showSplash = false })
                 } else {
@@ -252,12 +253,12 @@ class MainActivity : ComponentActivity() {
                             )
 
                             showSettings -> SettingsScreen(
-                                bigText = bigText,
+                                textSize = textSize,
                                 youtubePackage = youtubePackage,
                                 videoApps = videoApps,
-                                onBigTextChange = {
-                                    bigText = it
-                                    settings.bigText = it
+                                onTextSizeChange = {
+                                    textSize = it
+                                    settings.textSize = it
                                 },
                                 onYoutubePackageChange = {
                                     youtubePackage = it

@@ -9,10 +9,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import com.keralatv.app.R
+import com.keralatv.app.data.TextSize
 
 object AppColors {
     val Background = Color(0xFF0B0F14)
@@ -25,6 +29,21 @@ object AppColors {
     val Danger = Color(0xFFFF9A8A)
 }
 
+object AppTypography {
+    /** Manrope's ExtraBold cut gives genre headings a clearer shape than the default UI font. */
+    private val Manrope = FontFamily(
+        Font(R.font.manrope_extrabold, weight = FontWeight.ExtraBold),
+    )
+
+    val CategoryTitle = TextStyle(
+        fontFamily = Manrope,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 28.sp,
+        letterSpacing = 0.4.sp,
+        color = AppColors.Accent,
+    )
+}
+
 /** A quiet red-to-blue wash. Dark enough that the yellow focus ring stays unmistakable. */
 object AppGradients {
     val Screen: Brush = Brush.linearGradient(
@@ -35,13 +54,13 @@ object AppGradients {
 }
 
 @Composable
-fun AppTheme(bigText: Boolean, content: @Composable () -> Unit) {
+fun AppTheme(textSize: TextSize, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    // One setting makes everything easier to see: text, logos and buttons all grow together.
-    val effectiveDensity = if (bigText) {
-        Density(density.density * 1.15f, density.fontScale * 1.15f)
-    } else {
+    // One setting scales everything together: text, top bar, logos and buttons.
+    val effectiveDensity = if (textSize == TextSize.NORMAL) {
         density
+    } else {
+        Density(density.density * textSize.scale, density.fontScale * textSize.scale)
     }
 
     CompositionLocalProvider(LocalDensity provides effectiveDensity) {

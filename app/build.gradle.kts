@@ -1,8 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Release APKs must be signed before they can be installed on a real Android/Google TV device.
+// The keystore and its passwords are kept in ignored local files so the signing key is not
+// committed to Git. See keystore.properties.example for the expected format.
+val releaseKeystoreProperties = Properties().apply {
+    val propertiesFile = rootProject.file("keystore.properties")
+    if (propertiesFile.exists()) {
+        propertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun releaseProperty(name: String): String? = releaseKeystoreProperties.getProperty(name)
 
 android {
     namespace = "com.keralatv.app"
@@ -20,10 +34,20 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        create("release") {
+            releaseProperty("storeFile")?.let { storeFile = rootProject.file(it) }
+            releaseProperty("storePassword")?.let { storePassword = it }
+            releaseProperty("keyAlias")?.let { keyAlias = it }
+            releaseProperty("keyPassword")?.let { keyPassword = it }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

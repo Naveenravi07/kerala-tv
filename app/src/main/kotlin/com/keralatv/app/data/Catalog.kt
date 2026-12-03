@@ -23,6 +23,10 @@ data class Channel(
     val streams: List<StreamInfo>,
 )
 
+/** Only channels with an IPTV stream or a YouTube link can be watched. */
+val Channel.isPlayable: Boolean
+    get() = streams.isNotEmpty() || !yt.isNullOrBlank()
+
 data class Catalog(
     val genreOrder: List<String>,
     val channels: List<Channel>,
@@ -36,7 +40,7 @@ object CatalogLoader {
         val json = context.assets.open("catalog.json").bufferedReader().use { it.readText() }
         val root = JSONObject(json)
         val order = root.optJSONArray("genreOrder").toStringList()
-        val channels = root.optJSONArray("channels").toChannels()
+        val channels = root.optJSONArray("channels").toChannels().filter { it.isPlayable }
         return Catalog(order, channels)
     }
 }
@@ -57,7 +61,7 @@ fun List<Channel>.circularStep(currentId: String?, step: Int): Channel? {
 fun groupChannels(catalog: Catalog): List<ChannelGroup> {
     val genres = LinkedHashMap<String, MutableList<Channel>>()
     catalog.genreOrder.forEach { genres[it] = mutableListOf() }
-    catalog.channels.forEach { channel ->
+    catalog.channels.filter { it.isPlayable }.forEach { channel ->
         genres.getOrPut(channel.genre) { mutableListOf() }.add(channel)
     }
     return genres.filterValues { it.isNotEmpty() }.map { (title, channels) ->
