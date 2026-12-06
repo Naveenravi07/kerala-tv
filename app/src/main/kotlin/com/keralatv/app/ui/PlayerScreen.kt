@@ -51,6 +51,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -147,6 +150,36 @@ fun PlayerScreen(
         source.streams.getOrNull(streamIndex)?.let { buildPlayer(context, it) }
     }
 
+    // Leaving the app (HOME, switching apps, another activity) does not remove this
+    // composable, so the player would otherwise keep playing audio in the background.
+    // Pause on ON_PAUSE and resume on ON_RESUME only if playback was active before.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val currentPlayer by rememberUpdatedState(player)
+    var appPaused by remember { mutableStateOf(false) }
+    var resumeOnReturn by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    appPaused = true
+                    // playWhenReady also covers a player that is still buffering.
+                    resumeOnReturn = currentPlayer?.playWhenReady == true
+                    currentPlayer?.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    appPaused = false
+                    if (resumeOnReturn) {
+                        resumeOnReturn = false
+                        currentPlayer?.play()
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     DisposableEffect(player) {
         if (player == null) {
             onDispose { }
@@ -162,7 +195,9 @@ fun PlayerScreen(
                 }
             }
             player.addListener(listener)
-            player.playWhenReady = true
+            // A stream retry can replace the player while the app is in the background;
+            // keep the new one paused instead of starting audio behind the home screen.
+            player.playWhenReady = !appPaused
             player.prepare()
             onDispose {
                 player.removeListener(listener)
