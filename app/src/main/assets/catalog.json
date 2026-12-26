@@ -262,7 +262,7 @@
           "referrer": null
         },
         {
-          "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?&AVS_SSAIID=6a018358bef4d2cefe00ad63",
+          "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=6a018358bef4d2cefe00ad63",
           "quality": "720p",
           "userAgent": null,
           "referrer": null
